@@ -7,6 +7,10 @@
       return "png"
     }
 
+    public static func fromDiffableData(_ data: Data) -> Self {
+      return self.init(data: data)!
+    }
+
     public var diffableData: Data {
       return UIImagePNGRepresentation(self)!
     }
@@ -22,16 +26,26 @@
       UIGraphicsBeginImageContextWithOptions(maxSize, true, 0)
       defer { UIGraphicsEndImageContext() }
       let context = UIGraphicsGetCurrentContext()!
-      self.draw(in: CGRect(origin: .zero, size: self.size))
+      self.draw(in: .init(origin: .zero, size: self.size))
       context.setAlpha(0.5)
       context.beginTransparencyLayer(auxiliaryInfo: nil)
-      existing.draw(in: CGRect(origin: .zero, size: existing.size))
+      existing.draw(in: .init(origin: .zero, size: existing.size))
       context.setBlendMode(.difference)
       context.setFillColor(UIColor.white.cgColor)
-      context.fill(CGRect(origin: .zero, size: self.size))
+      context.fill(.init(origin: .zero, size: self.size))
       context.endTransparencyLayer()
       let image = UIGraphicsGetImageFromCurrentImageContext()!
       return XCTAttachment(image: image)
+    }
+  }
+
+  extension CALayer: Snapshot {
+    public var snapshotFormat: UIImage {
+      UIGraphicsBeginImageContextWithOptions(self.size, false, 2.0)
+      defer { UIGraphicsEndImageContext() }
+      let context = UIGraphicsGetCurrentContext()!
+      self.render(in: context)
+      return UIGraphicsGetImageFromCurrentImageContext()!
     }
   }
 
@@ -43,11 +57,13 @@
 
   extension UIView: Snapshot {
     public var snapshotFormat: UIImage {
-      UIGraphicsBeginImageContextWithOptions(self.bounds.size, false, 2.0)
-      defer { UIGraphicsEndImageContext() }
-      let context = UIGraphicsGetCurrentContext()!
-      self.layer.render(in: context)
-      return UIGraphicsGetImageFromCurrentImageContext()!
+      return self.layer.snapshotFormat
+    }
+  }
+
+  extension UIViewController: Snapshot {
+    public var snapshotFormat: UIImage {
+      return self.view.snapshotFormat
     }
   }
 #endif
